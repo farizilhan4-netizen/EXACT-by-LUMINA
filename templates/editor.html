@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ question.title }} <small>({{ question.marks }} marks)</small></h1>
+<div class="card"><p>{{ question.description }}</p>
+  {% for t in samples %}<pre>Input:  {{ t.input }}
+Output: {{ t.expected }}</pre>{% endfor %}</div>
+<form method="get" class="card">
+  Language
+  <select name="language">
+    {% for key, label in languages.items() %}<option value="{{ key }}" {{ 'selected' if key == language }}>{{ label }}</option>{% endfor %}
+  </select>
+  <button>Load starter code</button>
+</form>
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="language" value="{{ language }}">
+  <textarea name="code" id="code" spellcheck="false">{{ code }}</textarea>
+  <label>Or upload a file (replaces the editor text) <input type="file" name="file" accept=".py,.java,.cpp"></label>
+  <button>Submit solution</button>
+</form>
+<script>
+  document.getElementById('code').addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !e.shiftKey) {
+      e.preventDefault();
+      this.setRangeText('    ', this.selectionStart, this.selectionEnd, 'end');
+    }
+  });
+</script>
+{% endblock %}

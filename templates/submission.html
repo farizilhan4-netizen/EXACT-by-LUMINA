@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Submission #{{ s.id }}: {{ s.title }}</h1>
+<div class="card">
+  <p>{{ s.student }} | {{ languages[s.language] }} | {{ s.created_at }}</p>
+  <p><strong>{{ s.status }}</strong></p>
+</div>
+{% for r in results %}
+<div class="card">
+  {% if r.test_case_id %}
+    <strong>{{ 'Hidden' if r.hidden else 'Public' }} test {{ loop.index }}: {{ r.verdict }}</strong> ({{ r.time_ms }} ms)
+    {% if not r.hidden or g.user.role == 'lecturer' %}
+<pre>Input:    {{ r.input }}
+Expected: {{ r.expected }}
+Actual:   {{ r.output }}</pre>
+      {% if r.error %}<pre>{{ r.error }}</pre>{% endif %}
+    {% endif %}
+  {% else %}
+    <strong>{{ r.verdict }}</strong><pre>{{ r.error }}</pre>
+  {% endif %}
+</div>
+{% endfor %}
+<div class="card"><h3>Source code</h3><pre>{{ s.code }}</pre></div>
+<p><a href="/">Back to dashboard</a></p>
+{% endblock %}
