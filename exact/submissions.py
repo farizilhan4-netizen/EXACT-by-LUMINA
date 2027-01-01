@@ -3,6 +3,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 
 from .db import get_db
+from .judge import mark
 from .users import login_required
 
 bp = Blueprint("submissions", __name__)
@@ -55,6 +56,7 @@ def editor(question_id):
                 "VALUES (?,?,?,?)",
                 (g.user["id"], question_id, language, code)).lastrowid
             db.commit()
+            mark(submission_id)
             return redirect(url_for("submissions.detail",
                                     submission_id=submission_id))
 
