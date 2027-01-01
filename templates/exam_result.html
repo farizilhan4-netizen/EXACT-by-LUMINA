@@ -1,0 +1,20 @@
+{% extends "app.html" %}
+{% block content %}
+<div class="crumbs">Exams › {{ exam.title }} › Results &amp; Feedback</div><h2>{{ exam.title }} – Results &amp; Feedback</h2><br>
+<div class="split"><div>
+  <div class="card row between"><div><div class="row"><h1>{{ score }} / 100</h1><span class="chip {{ 'green' if status == 'PASSED' else 'amber' if status == 'PARTIAL' else 'red' }}">{{ status }} ({{ score }}%)</span></div><span class="muted">Passed {{ passed }}/{{ total }} Test Cases • Final Attempt #{{ '%02d' % count }}</span></div>
+    <div class="card" style="margin:0;padding:10px 16px"><small class="muted">SLOWEST TEST</small><br><b class="green">{{ '%.2f' % (slowest / 1000) }}s</b></div></div>
+  {% for p in problems %}{% set full = p.s and p.s.passed == p.s.total and p.s.total %}
+  <div class="card" style="padding:18px 20px;{{ '' if full else 'border-color:#7a5c1c' }}"><div class="row between"><div><b>Problem {{ loop.index }}: {{ p.q.title }}</b><br><small class="muted">{% if p.s %}Passed {{ p.s.passed }}/{{ p.s.total }} test cases • Runtime: {{ '%.2f' % (p.runtime / 1000) }}s{% else %}Not submitted{% endif %}</small></div>
+    <div class="row">{% if p.s %}<a href="{{ url_for('results.summary_page', submission_id=p.s.id) }}">Details</a>{% endif %}<span class="chip {{ 'green' if full else 'amber' if p.s and p.s.passed else 'red' }}">{{ 'PASSED' if full else 'PARTIAL' if p.s and p.s.passed else 'FAILED' }}</span></div></div>
+    {% if p.failure %}<hr style="border-color:var(--line)"><b class="red">⚠ Detailed Error Feedback</b>
+      <div class="terminal" style="margin-top:10px"><pre>{% if p.failure.hidden %}A hidden test failed: {{ p.failure.verdict }}{% elif p.failure.test_case_id is none %}{{ p.failure.error }}{% else %}// Expected Output:
+<span class="green">{{ p.failure.expected }}</span>
+// Actual Output:
+<span class="red">{{ p.failure.output or p.failure.error or p.failure.verdict }}</span>{% endif %}</pre></div>{% endif %}
+  </div>{% endfor %}
+</div>
+<div class="card"><div class="row between"><h3>Submission History</h3><span class="muted">{{ count }} Attempts</span></div>
+  {% for h in history %}<div class="kv"><div><b><span class="{{ 'soft' if loop.first else 'amber' if h.passed else 'red' }}">●</span> Attempt #{{ loop.revindex }}</b><br><small class="muted">{{ h.title }}<br>{{ h.passed }}/{{ h.total }} test cases passed{{ ' (Compilation Error)' if h.state == 'Compilation Error' }}<br>{{ h.created_at|when }}</small></div><b class="green">{{ h.score|int }} pts</b></div>{% endfor %}</div>
+</div>
+{% endblock %}

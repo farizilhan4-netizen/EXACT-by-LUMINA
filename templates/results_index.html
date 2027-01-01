@@ -1,0 +1,7 @@
+{% extends "app.html" %}
+{% block content %}
+<h1>Results</h1><br>
+{% for e in exams %}<div class="card row between"><div><h3>{{ e.title }}</h3><span class="muted">{{ e.code }} • {{ e.count }} submission(s)</span></div>
+<div class="row"><span class="chip {{ 'green' if e.released else 'amber' }}">{{ 'Released' if e.released else 'Waiting for release' }}</span><a class="btn grey" href="{{ url_for('results.exam_result', exam_id=e.id) }}">{{ 'View feedback' if e.released else 'View status' }}</a></div></div>
+{% else %}<p class="muted">No results yet.</p>{% endfor %}
+{% endblock %}

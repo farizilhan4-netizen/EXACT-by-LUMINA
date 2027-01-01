@@ -1,0 +1,18 @@
+{% extends "admin.html" %}
+{% block content %}
+<h1>Permissions</h1><br>
+<div class="grid">{% for label, n, note in [('Student',c.student,'Exam taker access'),('Lecturer',c.lecturer,'Exam & grading access'),('Admin',c.admin,'Full system access')] %}
+  <div class="card"><span class="muted">{{ label }}</span><h2>{{ n }} users</h2><span class="muted">• {{ note }}</span></div>{% endfor %}</div>
+<div class="card flush"><div class="head"><h3>Role-Based Access Control (RBAC)</h3></div>
+<table><tr><th>Permission / Feature</th><th>Student</th><th>Lecturer</th><th>Admin</th></tr>
+{% for label, cells in [('Manage Users & Permissions (P1 / D1)',[0,0,'locked']),('Create & Edit Exams (P2 / D2)',[0,1,0]),('Take Active Exams & Submit Code (P3 / D3)',[1,0,0]),('View Auto-Grading & Execution Logs (P4 / D4)',['Own only',1,'Read-only']),('Release Grades & Feedback (P5)',[0,1,0]),('View System Settings',[0,0,1])] %}
+<tr><td>{{ label }}</td>{% for v in cells %}<td>{% if v == 'locked' %}<span class="toggle on" title="Enabled"></span> <small class="muted">Locked</small>{% elif v is string %}<span class="chip purple">{{ v }}</span>{% else %}<span class="toggle {{ 'on' if v }}" title="{{ 'Enabled' if v else 'Disabled' }}"></span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+<div class="card flush"><div class="head"><h3>Restricted Accounts</h3></div><table>
+{% for u in restricted %}<tr>
+  <td><div class="row"><span class="avatar">{{ u.name|initials }}</span><span>{{ u.name }}<br><small class="muted">{{ u.uid }}</small></span></div></td>
+  <td><span class="chip">{{ u.role|title }}</span></td><td><span class="chip {{ 'amber' if u.status == 'under_review' else '' }}">● {{ u.status.replace('_',' ')|capitalize }}</span></td>
+  <td>{{ u.reason }}</td>
+  <td><form method="post" action="{{ url_for('users.restore', user_id=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn teal">Restore</button></form></td></tr>
+{% else %}<tr><td class="muted">No restricted accounts.</td></tr>{% endfor %}</table></div>
+{% endblock %}

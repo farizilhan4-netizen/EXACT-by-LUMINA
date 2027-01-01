@@ -1,0 +1,65 @@
+{% extends "app.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<h1>Create Examination</h1><p class="muted">Set up a new examination, including details, settings and question source.</p>
+<div class="stepper"><span id="s1"><b>1</b>Exam Details</span><span id="s2"><b>2</b>Question Setup</span><span id="s3"><b>3</b>Review &amp; Create</span></div>
+<form method="post" id="exam">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<section class="card" data-step="1">
+  <h2>Exam Details</h2><br>
+  <div class="grid" style="--n:2;margin:0"><label class="field">Course Code <span class="star">*</span><input name="course" value="{{ form.get('course','') }}" required></label>
+  <label class="field">Exam Title <span class="star">*</span><input name="title" value="{{ form.get('title','') }}" required></label></div>
+  <div class="grid" style="margin:0">
+    <label class="field">Duration <span class="star">*</span><select name="duration">{% for m in [30,45,60,90,120,180] %}<option value="{{ m }}" {{ 'selected' if m == 60 }}>{{ m }} minutes</option>{% endfor %}</select></label>
+    <div><b class="req">Languages</b><p>{% for k, l in LANGUAGES.items() %}<label><input type="checkbox" name="languages" value="{{ k }}" checked> {{ l }}</label> &nbsp; {% endfor %}</p></div>
+    <label class="field">Exam Type<select disabled><option>Coding</option></select></label>
+  </div>
+  <label class="field">Problem Statement / Description <span class="muted">(Optional)</span><textarea name="description" maxlength="300" rows="4" placeholder="e.g. Final examination covering linked lists, stacks and trees.">{{ form.get('description','') }}</textarea></label>
+</section>
+<section data-step="2" hidden>
+  <div id="questions"><div class="card q">
+    <h3>Question</h3>
+    <div class="grid" style="--n:2;margin:0"><label class="field">Title <span class="star">*</span><input name="q_title" required></label><label class="field">Marks <span class="star">*</span><input type="number" name="q_marks" min="1" value="20" required></label></div>
+    <label class="field">Description <span class="star">*</span><textarea name="q_desc" rows="3" required></textarea></label>
+    <div class="grid" style="--n:2;margin:0">
+      <label class="field">Public test input<textarea name="q_in" rows="2"></textarea></label><label class="field">Public expected output <span class="star">*</span><textarea name="q_out" rows="2" required></textarea></label>
+      <label class="field">Hidden test input<textarea name="q_hidden_in" rows="2"></textarea></label><label class="field">Hidden expected output <span class="star">*</span><textarea name="q_hidden_out" rows="2" required></textarea></label>
+    </div>
+  </div></div>
+  <button type="button" class="btn line" id="add">+ Add another question</button>
+</section>
+<section class="card" data-step="3" hidden><h2>Review &amp; Create</h2><div id="review"></div>
+  <label><input type="checkbox" name="draft"> Save as draft (students cannot see it yet)</label></section>
+<div class="row" style="justify-content:flex-end;margin-top:16px">
+  <a class="btn grey" href="{{ url_for('exams.exam_list') }}">Cancel</a><button type="button" class="btn grey" id="back" hidden>Back</button>
+  <button type="button" class="btn" id="next">Next: Question Setup</button><button class="btn" id="create" hidden>Create Exam</button>
+</div>
+</form>
+<script>
+let step = 1;
+const form = document.getElementById('exam');
+const blank = document.querySelector('.q').cloneNode(true);
+document.getElementById('add').onclick = () => document.getElementById('questions').append(blank.cloneNode(true));
+function show() {
+  form.querySelectorAll('[data-step]').forEach(s => s.hidden = +s.dataset.step !== step);
+  [1,2,3].forEach(n => document.getElementById('s'+n).classList.toggle('off', n > step));
+  back.hidden = step === 1; next.hidden = step === 3; create.hidden = step !== 3;
+  next.textContent = step === 1 ? 'Next: Question Setup' : 'Next: Review';
+  if (step === 3) {
+    const lines = [['Course', form.course.value], ['Title', form.title.value], ['Duration', form.duration.value + ' minutes']];
+    form.querySelectorAll('.q').forEach((q, i) => lines.push(['Question ' + (i+1), q.querySelector('[name=q_title]').value + ' (' + q.querySelector('[name=q_marks]').value + ' marks)']));
+    review.replaceChildren(...lines.map(([k, v]) => {
+      const row = document.createElement('div'); row.className = 'kv';
+      for (const text of [k, v]) { const s = document.createElement('span'); s.textContent = text; row.append(s); }
+      return row;
+    }));
+  }
+}
+next.onclick = () => {
+  const fields = form.querySelectorAll('[data-step="' + step + '"] input, [data-step="' + step + '"] textarea');
+  if ([...fields].every(f => f.reportValidity())) { step++; show(); }
+};
+back.onclick = () => { step--; show(); };
+show();
+</script>
+{% endblock %}

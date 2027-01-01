@@ -1,43 +1,41 @@
 # EXACT by LUMINA
-Web code editor for programming exams. Working prototype built with Flask and SQLite.
+Web code editor for programming exams. Working prototype (Flask + SQLite) following the Figma design.
 
-## Working modules (Diagram 0)
-| Process | Module | Status |
+## Modules (Diagram 0)
+| Process | Module | What works |
 |---|---|---|
-| 1 | User Management: login, roles, lockout, add/suspend users | Working |
-| 2 | Examination Management | Not built yet (one sample exam is preloaded) |
-| 3 | Code Submission: editor, file upload, history | Working |
-| 4 | Code Execution and Auto Marking: Python, Java, C++ | Working (local runner) |
-| 5 | Result Management: reports, release of grades | Not built yet (score shows on submission) |
+| 1 | User Management | Role login, lockout, users, permissions view, restore |
+| 2 | Examination Management | Create exam, question bank, test-case builder |
+| 3 | Code Submission | Multi-file editor, upload, sample runs, exam timer |
+| 4 | Execution and Auto Marking | Java, C++, Python with public and hidden tests |
+| 5 | Result Management | Release, feedback, logs, analytics, CSV/JSON/print export |
+| D1-D4 | Data stores | Table views |
+
+Not built: AI test-case suggestion, Docker sandbox, UM SSO, password self-reset.
 
 ## Run it
-Needs Python 3.10+. For C++ install g++ (MinGW on Windows); for Java install a JDK.
+Needs Python 3.10+. C++ needs g++ (MinGW on Windows); Java needs a JDK.
 
     python -m venv .venv
-    source .venv/bin/activate        # Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
-    python run.py
+    .venv\Scripts\python -m pip install -r requirements.txt    # Mac: .venv/bin/python
+    .venv\Scripts\python run.py
 
 Open http://127.0.0.1:5000
 
-## Demo accounts
+## Demo accounts (pick the matching tab)
 | Role | Email | Password |
 |---|---|---|
-| Student | student@demo.test | Student@123 |
-| Lecturer | lecturer@demo.test | Lecturer@123 |
-| Admin | admin@demo.test | Admin@123 |
+| Student | student@um.edu.my | Student@123 |
+| Lecturer | lecturer@um.edu.my | Lecturer@123 |
+| System Admin | admin@um.edu.my | Admin@123 |
+
+All names and records are made-up demo data.
 
 ## Test it
 
     python -m unittest discover -s tests -v
 
-## Branches
-- `main`: stable version for submission
-- `develop`: integration branch
-- `feature/user-management`, `feature/code-submission`, `feature/auto-marking`
-
 ## Security limitation
-Submitted code runs directly on the host with time and output limits only. It can
-read files (including the database) and use the network. Run this on your own
-computer for demos, with trusted code only. Do not put it online until execution
-moves into a Docker sandbox. Memory is capped for Java only.
+Submitted code runs directly on your computer with time and output limits only.
+It can read files and use the network. Demo locally with trusted code only, and do
+not host it online until execution runs in a Docker sandbox.

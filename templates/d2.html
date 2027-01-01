@@ -1,0 +1,7 @@
+{% extends "db_base.html" %}
+{% block content %}<div class="row between"><div><h2>D2: Examination Database</h2><p class="muted">Stored examination records, linked questions and test-case information.</p></div>
+<div class="row"><a class="btn grey" href="">↻ Refresh</a><a class="btn" href="{{ url_for('data.exams_csv') }}">⇩ Export CSV</a></div></div>
+<div class="card flush"><div class="head row between"><input id="filter" size="42" placeholder="⌕ Search by exam ID, title or course code..." aria-label="Search"><span class="muted">{{ rows|length }} examinations found</span></div>
+<table><thead><tr><th>EXAM ID</th><th>COURSE CODE</th><th>EXAM TITLE</th><th>DURATION</th><th># QUESTIONS</th><th># TEST CASES</th><th>STATUS</th><th>CREATED ON</th></tr></thead><tbody>
+{% for e in rows %}<tr class="mono"><td>{{ e.code }}</td><td>{{ e.course }}</td><td>{{ e.title }}</td><td>{{ e.duration }} mins</td><td>{{ e.questions }}</td><td>{{ e.cases }}</td><td><span class="chip {{ 'green' if e.status == 'Active' else 'amber' if e.status == 'Draft' }}">{{ e.status }}</span></td><td>{{ e.created_at|when('%d %b %Y') }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

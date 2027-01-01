@@ -1,29 +1,60 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>{{ question.title }} <small>({{ question.marks }} marks)</small></h1>
-<div class="card"><p>{{ question.description }}</p>
-  {% for t in samples %}<pre>Input:  {{ t.input }}
-Output: {{ t.expected }}</pre>{% endfor %}</div>
-<form method="get" class="card">
-  Language
-  <select name="language">
-    {% for key, label in languages.items() %}<option value="{{ key }}" {{ 'selected' if key == language }}>{{ label }}</option>{% endfor %}
-  </select>
-  <button>Load starter code</button>
+{% block body %}
+<div class="ide">
+<header class="topbar"><a href="/"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt="EXACT"></a>
+  <span>{{ q.exam }}</span><span class="muted" style="margin-left:auto">Code editor workspace</span></header>
+<div class="tools">
+  <div style="line-height:1.3"><b>Language</b><br><small class="muted">Java / C++ / Python</small></div>
+  <select id="language" aria-label="Language">{% for l in allowed %}<option value="{{ l }}" {{ 'selected' if l == language }}>{{ LANGUAGES[l] }}</option>{% endfor %}</select>
+  <button type="button" class="btn grey" id="newpackage">+ New package</button>
+  <button type="button" class="btn grey" id="newclass">+ New class</button>
+  <button type="button" class="btn grey" id="openupload">Upload files</button>
+  <button type="button" class="btn line" id="runbtn" style="margin-left:auto">Run sample tests</button>
+  <button type="button" class="btn" id="submitbtn">Submit</button>
+</div>
+{% for m in get_flashed_messages() %}<div class="alert" style="margin:10px 30px">{{ m }}</div>{% endfor %}
+<div class="panes">
+  <section class="question">
+    <div class="timer" id="timer">Time left --:--:--</div>
+    <p class="muted"><small>Question {{ ids.index(q.id) + 1 if q.id in ids else 1 }} of {{ ids|length }} • {{ q.marks }} marks</small></p>
+    <h1>{{ q.title }}</h1><p>{{ q.description }}</p><hr style="border-color:var(--line)">
+    {% for t in samples[:1] %}<div class="card" style="background:var(--bg);padding:18px">
+      <div class="row between"><h3>Sample case</h3><span class="chip">Public test</span></div><hr style="border-color:var(--line)">
+      <div class="grid" style="--n:2;margin:0"><div><small class="muted">Sample input</small><pre class="terminal">{{ t.input }}</pre></div><div><small class="muted">Sample output</small><pre class="terminal">{{ t.expected }}</pre></div></div></div>{% endfor %}
+    {% if q.input_format %}<b>Input format</b><p class="muted">{{ q.input_format }}</p>{% endif %}
+    {% if q.output_format %}<b>Output format</b><p class="muted">{{ q.output_format }}</p>{% endif %}
+    <p>{% for i in ids %}<a class="chip {{ 'purple' if i == q.id }}" href="{{ url_for('submissions.editor', question_id=i) }}">Q{{ loop.index }}</a> {% endfor %}</p>
+  </section>
+  <nav class="tree" aria-label="Project files"><small>PROJECT FILES</small><div id="tree"></div></nav>
+  <section class="code">
+    <div class="filetabs" id="tabs"></div>
+    <div class="editor"><div id="gutter">1</div><div class="layers"><pre id="paint" aria-hidden="true"></pre><textarea id="source" spellcheck="false" aria-label="Source code" wrap="off"></textarea></div></div>
+    <div class="output" id="output" aria-live="polite"><span class="muted">SAMPLE OUTPUT</span><br>{% for t in samples[:1] %}<span class="muted">Input:</span> {{ t.input }} &nbsp; <span class="muted">Expected:</span> {{ t.expected }} &nbsp; <span class="muted">Your output:</span> Not run yet{% endfor %}</div>
+  </section>
+</div>
+<div class="status"><span id="statlang">{{ LANGUAGES[language] }}</span><span>•</span><span id="stattime"></span><span>•</span><span id="statstate">Not submitted</span></div>
+</div>
+
+<form method="post" id="submitform" action="{{ url_for('submissions.submit', question_id=q.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="language"><input type="hidden" name="files">
 </form>
-<form method="post" enctype="multipart/form-data" class="card">
-  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <input type="hidden" name="language" value="{{ language }}">
-  <textarea name="code" id="code" spellcheck="false">{{ code }}</textarea>
-  <label>Or upload a file (replaces the editor text) <input type="file" name="file" accept=".py,.java,.cpp"></label>
-  <button>Submit solution</button>
-</form>
+
+<div class="overlay" id="upload" hidden><div class="modal" role="dialog" aria-label="Upload solution">
+  <h2>Upload solution</h2><div class="alert" id="uploadmsg" hidden></div>
+  <div class="card dashed" id="drop"><div><h3>Drag files here</h3><small class="muted">.java, .cpp or .py</small><br><br>
+    <label class="btn grey">Browse files<input type="file" id="picker" accept=".java,.cpp,.h,.hpp,.py" multiple hidden></label></div></div>
+  <small class="muted">Attached file preview</small><div id="attached"><p class="muted">No files attached.</p></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn line" id="cancel">Cancel</button><button type="button" class="btn" id="usefiles" disabled>Submit solution</button></div>
+</div></div>
+
+<div class="overlay" id="evaluating" hidden><div class="modal" style="width:420px" role="status">
+  <div class="row"><div class="spinner"></div><div><h2>Evaluating Code...</h2><span class="muted">Your editor is locked until evaluation finishes.</span></div></div>
+  <p><b>Evaluation steps</b></p><div class="step done"><span>✓ Preparing workspace</span><small class="green">Done</small></div><div class="step now"><span>2 &nbsp;Compiling source code</span><small>In progress</small></div><div class="step"><span>3 &nbsp;Running test cases</span><small>Queued</small></div>
+  <hr style="border-color:var(--line)"><b>Grader data flow</b>
+  <div class="row" style="margin-top:10px"><div><div class="chip">D2 Test Cases</div><br><br><div class="chip">D3 Submitted Code</div></div><span class="soft">→</span><div class="card" style="margin:0;padding:10px">Grader Engine<br><small class="muted">Local execution</small></div></div>
+</div></div>
 <script>
-  document.getElementById('code').addEventListener('keydown', function (e) {
-    if (e.key === 'Tab' && !e.shiftKey) {
-      e.preventDefault();
-      this.setRangeText('    ', this.selectionStart, this.selectionEnd, 'end');
-    }
-  });
+const CONFIG = {{ {'starters': starters, 'left': left, 'run': url_for('submissions.run_samples', question_id=q.id), 'key': 'exact-%s-%s' % (g.user.id, q.id)}|tojson }};
 </script>
+<script src="{{ url_for('static', filename='editor.js') }}"></script>
 {% endblock %}

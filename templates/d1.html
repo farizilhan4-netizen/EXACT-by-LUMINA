@@ -1,0 +1,6 @@
+{% extends "db_base.html" %}
+{% block content %}<h2>D1: User Database</h2><p class="muted">Database table storing registered user records.</p>
+<div class="card flush"><div class="head"><label class="field" style="margin:0;max-width:374px">Search users<input id="filter" placeholder="Search by User ID, Name, or Email"></label></div>
+<table><thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Email</th><th>Status</th></tr></thead><tbody>
+{% for u in rows %}<tr><td>{{ u.uid }}</td><td>{{ u.name }}</td><td><span class="chip {{ 'blue' if u.role == 'lecturer' else 'purple' }}">{{ u.role|title }}</span></td><td>{{ u.email }}</td><td><span class="chip {{ 'green' if u.status == 'active' else 'red' }}">{{ u.status.replace('_',' ')|title }}</span></td></tr>{% endfor %}
+</tbody></table><div class="foot">Showing {{ rows|length }} users</div></div>{% endblock %}

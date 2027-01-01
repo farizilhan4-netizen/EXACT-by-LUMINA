@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar"><a href="/" class="row" style="color:#fff"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt=""> EXACT by LUMINA</a></header>
+<main class="page">{% block content %}{% endblock %}</main>
+<script>
+const box = document.getElementById('filter');
+if (box) box.oninput = () => document.querySelectorAll('tbody tr').forEach(r => r.hidden = !r.textContent.toLowerCase().includes(box.value.toLowerCase()));
+</script>
+{% endblock %}

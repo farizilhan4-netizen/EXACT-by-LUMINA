@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% set pct = (100 * s.score / s.marks)|round|int %}
+<div class="crumbs">Results / Submission</div><h1>Scoring summary</h1><p class="muted">Review the final score and how the submission performed on public and hidden tests.</p>
+<div class="card" style="background:var(--raised);padding:32px">
+  <div class="row between"><div><span class="muted">Final score</span><h1>{{ s.score|int }} <small class="muted">/ {{ s.marks }}</small></h1></div>
+  <div style="text-align:right"><span class="chip {{ 'green' if pct == 100 else 'amber' if pct else 'red' }}">{{ 'FULL PASS' if pct == 100 else 'PARTIAL PASS' if pct else 'NOT PASSED' }}</span><h2 class="soft">{{ pct }}%</h2></div></div>
+  <div class="bar"><i style="width:{{ pct }}%;background:var(--soft)"></i></div></div>
+<div class="row between"><h2>Test case breakdown</h2><span class="muted">{{ s.passed }} of {{ s.total }} tests passed</span></div><br>
+<div class="grid" style="--n:2">{% for label, rows in [('Public tests', public), ('Hidden tests', hidden)] %}
+  <div class="card"><div class="row between"><h3>{{ label }}</h3><span class="green">{{ rows|selectattr('verdict','equalto','Passed')|list|length }}/{{ rows|length }} passed</span></div>
+    <div class="row" style="flex-wrap:nowrap;gap:4px">{% for r in rows %}<div class="bar" style="flex:1"><i style="width:{{ 100 if r.verdict == 'Passed' else 0 }}%;background:var(--green)"></i></div>{% endfor %}</div></div>{% endfor %}</div>
+<div class="flash">Synced to D4 — Results Saved · Grading/Results Database</div>
+<div class="row">{% if g.user.role == 'student' and not s.released and s.exam_status == 'Active' %}<a class="btn" href="{{ url_for('submissions.editor', question_id=s.question_id) }}">Back to Editor / Resubmit</a>{% endif %}
+  <a class="btn" href="{{ url_for('results.tests', submission_id=s.id) }}">View test cases</a>
+  <a class="btn line" href="{{ url_for('data.submissions_table') }}">View Full Submission History</a></div>
+{% endblock %}

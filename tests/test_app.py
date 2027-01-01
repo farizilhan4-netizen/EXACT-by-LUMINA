@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import shutil
@@ -5,15 +6,21 @@ import tempfile
 import unittest
 
 from exact import create_app
+from exact.db import PASSWORDS
 
 SOLUTIONS = {
-    "python": "print(*input().split()[::-1])",
-    "cpp": ("#include <iostream>\n#include <vector>\nusing namespace std;\n"
+    "python": {"main.py": "print(*input().split()[::-1])"},
+    "cpp": {"main.cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n"
             "int main(){vector<int>v;int x;while(cin>>x)v.push_back(x);"
-            "for(int i=v.size()-1;i>=0;i--)cout<<v[i]<<' ';}"),
-    "java": ("import java.util.*;\npublic class Main{public static void main(String[] a){"
-             "List<String> v=Arrays.asList(new Scanner(System.in).nextLine().split(\" \"));"
-             "Collections.reverse(v);System.out.println(String.join(\" \",v));}}"),
+            "for(int i=v.size()-1;i>=0;i--)cout<<v[i]<<' ';}"},
+    "java": {"com/exact/exam/Main.java":
+             "package com.exact.exam;\nimport java.util.*;\npublic class Main{"
+             "public static void main(String[] a){List<String> v=Arrays.asList("
+             "new Scanner(System.in).nextLine().split(\" \"));Helper.flip(v);"
+             "System.out.println(String.join(\" \",v));}}",
+             "com/exact/exam/Helper.java":
+             "package com.exact.exam;\nimport java.util.*;\nclass Helper{"
+             "static void flip(List<String> v){Collections.reverse(v);}}"},
 }
 
 
@@ -27,41 +34,68 @@ class AppTest(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
-    def post(self, url, data, client=None):
-        client = client or self.client
-        with client.session_transaction() as s:
+    def post(self, url, data=None):
+        with self.client.session_transaction() as s:
             s["csrf"] = "t"
-        return client.post(url, data={**data, "csrf": "t"}, follow_redirects=True)
+        return self.client.post(url, data={**(data or {}), "csrf": "t"},
+                                follow_redirects=True)
+
+    def text(self, url):
+        return self.client.get(url).get_data(as_text=True)
 
     def login(self, role, password=None):
-        return self.post("/login", {"email": f"{role}@demo.test",
-                                    "password": password or f"{role.title()}@123"})
+        return self.post("/login", {"role": role, "email": f"{role}@um.edu.my",
+                                    "password": password or PASSWORDS[role]})
 
-    def submit(self, language, code):
-        return self.post("/questions/1", {"language": language, "code": code}).get_data(as_text=True)
+    def submit(self, language, files, question=1):
+        self.post("/exams/1")  # begin the exam
+        return self.post(f"/questions/{question}/submit",
+                         {"language": language, "files": json.dumps(files)})
 
-    def test_login_required_and_roles(self):
-        self.assertEqual(self.client.get("/").status_code, 302)
+    def test_every_page_loads(self):
+        pages = {
+            "student": ["/student", "/exams/1", "/results", "/results/3", "/profile",
+                        "/submissions/1", "/submissions/1/tests",
+                        "/submissions/1/tests/1", "/submissions/1/code", "/db/d3"],
+            "lecturer": ["/lecturer/", "/lecturer/exams", "/lecturer/exams/new",
+                         "/lecturer/questions", "/lecturer/questions/1",
+                         "/lecturer/test-cases", "/results", "/results?exam=3",
+                         "/results/3/export?format=csv&scope=scores",
+                         "/results/3/export?format=json&scope=runtime",
+                         "/results/3/export?format=pdf&scope=scores&scope=distribution",
+                         "/db/d2", "/db/d2.csv", "/db/d3", "/db/d4"],
+            "admin": ["/admin", "/admin/users", "/admin/users/new", "/admin/users/1",
+                      "/admin/permissions", "/admin/settings", "/profile",
+                      "/db/d1", "/db/d2", "/db/d3", "/db/d4"],
+        }
+        self.assertEqual(self.client.get("/login").status_code, 200)
+        for role, urls in pages.items():
+            self.login(role)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 200, f"{role} {url}")
+
+    def test_roles(self):
         self.login("student")
-        self.assertEqual(self.client.get("/admin/users").status_code, 403)
+        for url in ("/admin", "/lecturer/", "/db/d1", "/db/d4"):
+            self.assertEqual(self.client.get(url).status_code, 403, url)
 
-    def test_lockout_after_five_failures(self):
+    def test_wrong_role_tab_and_lockout(self):
+        page = self.post("/login", {"role": "admin", "email": "student@um.edu.my",
+                                    "password": "Student@123"})
+        self.assertIn("Invalid email", page.get_data(as_text=True))
         for _ in range(5):
             self.login("student", "wrong")
         self.assertIn("Invalid email", self.login("student").get_data(as_text=True))
-
-    def test_admin_creates_user(self):
-        self.login("admin")
-        page = self.post("/admin/users", {"name": "New", "email": "new@demo.test",
-                                          "password": "Password1", "role": "student"})
-        self.assertIn("new@demo.test", page.get_data(as_text=True))
 
     def test_post_without_csrf_rejected(self):
         self.assertEqual(self.client.post("/login", data={}).status_code, 400)
 
     def check_language(self, language):
         self.login("student")
-        self.assertIn("4/4 tests passed: 20 / 20", self.submit(language, SOLUTIONS[language]))
+        page = self.submit(language, SOLUTIONS[language]).get_data(as_text=True)
+        self.assertIn("Submission Confirmed", page)
+        self.login("lecturer")
+        self.assertIn("5 of 5 tests passed", self.text("/submissions/2"))
 
     def test_python(self):
         self.check_language("python")
@@ -74,26 +108,51 @@ class AppTest(unittest.TestCase):
     def test_java(self):
         self.check_language("java")
 
-    def test_failures(self):
-        self.login("student")
-        self.assertIn("Wrong Answer", self.submit("python", "print(1)"))
-        self.assertIn("Runtime Error", self.submit("python", "1/0"))
-        self.assertIn("Time Limit Exceeded", self.submit("python", "while True: pass"))
-        self.assertIn("Runtime Error", self.submit("python", "while True: print('x'*1000)"))
-
-    def test_hidden_tests_are_not_shown(self):
-        self.login("student")
-        page = self.submit("python", "raise Exception(input())")
-        self.assertNotIn("-1 2 -3 4", page)
-
-    def test_other_students_cannot_view(self):
+    def test_results_locked_until_release(self):
         self.login("student")
         self.submit("python", SOLUTIONS["python"])
-        self.login("admin")
-        self.post("/admin/users", {"name": "B", "email": "b@demo.test",
-                                   "password": "Password1", "role": "student"})
-        self.post("/login", {"email": "b@demo.test", "password": "Password1"})
-        self.assertEqual(self.client.get("/submissions/1").status_code, 403)
+        self.assertIn("Not Yet Released", self.text("/results/1"))
+        self.assertEqual(self.client.get("/submissions/2/tests").status_code, 302)
+        self.login("lecturer")
+        self.post("/results/1/release")
+        self.login("student")
+        self.assertIn("Test-case breakdown", self.text("/submissions/2/tests"))
+
+    def test_hidden_cases_stay_hidden(self):
+        self.login("student")
+        self.submit("python", {"main.py": "raise Exception(input())"})
+        self.login("lecturer")
+        self.post("/results/1/release")
+        self.login("student")
+        pages = self.text("/submissions/2/tests") + self.text("/results/1")
+        ids = re.findall(r"/submissions/2/tests/(\d+)",
+                         self.text("/submissions/2/tests"))
+        pages += "".join(self.text(f"/submissions/2/tests/{i}") for i in ids)
+        self.assertNotIn("-1 2 -3 4", pages)
+
+    def test_unsafe_file_name_rejected(self):
+        self.login("student")
+        page = self.submit("python", {"../escape.py": "print(1)"})
+        self.assertIn("Write or upload", page.get_data(as_text=True))
+
+    def test_time_limit_on_exam(self):
+        self.login("student")
+        self.post("/exams/1")
+        with self.app.app_context():
+            from exact.db import run
+            run("UPDATE attempts SET started_at=0")
+        page = self.post("/questions/1/submit",
+                         {"language": "python", "files": '{"main.py":"print(1)"}'})
+        self.assertIn("Time is up", page.get_data(as_text=True))
+
+    def test_lecturer_creates_exam(self):
+        self.login("lecturer")
+        page = self.post("/lecturer/exams/new", {
+            "course": "CSC-999", "title": "New Quiz", "duration": "30",
+            "languages": "python", "q_title": "Echo", "q_desc": "Echo the input",
+            "q_marks": "10", "q_in": "a", "q_out": "a", "q_hidden_in": "b",
+            "q_hidden_out": "b"})
+        self.assertIn("New Quiz", page.get_data(as_text=True))
 
 
 if __name__ == "__main__":

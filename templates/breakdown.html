@@ -1,0 +1,19 @@
+{% extends "app.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="crumbs">Results / <a href="{{ url_for('results.summary_page', submission_id=s.id) }}">Submission</a> / Test cases</div>
+<h1>Test-case breakdown</h1><p class="muted">Inspect public test details. Hidden test inputs and outputs stay locked for academic integrity.</p>
+{% set hid = rows|selectattr('hidden')|list|length %}
+<div class="row between" style="border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:18px">
+  <div class="row">{% for k, label in [('all','All (%d)' % rows|length), ('0','Public (%d)' % (rows|length - hid)), ('1','Hidden (%d)' % hid)] %}<button class="linkbtn" onclick="document.querySelectorAll('[data-h]').forEach(e=>e.hidden='{{ k }}'!=='all'&&e.dataset.h!=='{{ k }}')">{{ label }}</button>{% endfor %}</div>
+  <span class="muted">{{ s.passed }} of {{ s.total }} tests passed</span></div>
+{% for r in rows %}{% set ok = r.verdict == 'Passed' %}{% set secret = r.hidden and g.user.role != 'lecturer' %}
+<details class="card" data-h="{{ r.hidden }}" style="padding:16px 18px;margin-bottom:12px;{{ '' if ok else 'border-color:var(--red)' }}" {{ 'open' if loop.first }}>
+  <summary class="row" style="cursor:pointer"><h3 style="width:130px">{{ r.label }}</h3><span class="chip {{ 'green' if ok else 'red' }}">{{ 'PASS' if ok else 'FAIL' }}</span>
+    <span class="mono">Input: {{ '[Hidden]' if secret else r.input|truncate(40) }}</span>
+    <span class="muted mono" style="margin-left:auto">{{ 'Locked for academic integrity' if secret else '%d ms' % r.time_ms }}</span>
+    <a class="btn line" href="{{ url_for('results.execution_log', submission_id=s.id, result_id=r.id) }}">View Execution Log</a></summary>
+  {% if not secret %}<pre>Expected: {{ r.expected }}
+Actual:   {{ r.output }}</pre>{% endif %}
+</details>{% endfor %}
+{% endblock %}

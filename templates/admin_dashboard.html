@@ -1,0 +1,27 @@
+{% extends "admin.html" %}
+{% block content %}
+<h1>Admin Dashboard</h1><br>
+<div class="grid" style="--n:4">
+  <div class="card stat">Total Users<b>{{ c.all }}</b><span class="green">+{{ c.new }} this week</span></div>
+  <div class="card stat">Active Students<b>{{ c.active_students }}</b><span class="chip green">• Active</span></div>
+  <div class="card stat">Lecturers<b>{{ c.lecturer }}</b><span class="muted">UM FCSIT</span></div>
+  <div class="card stat">Suspended<b>{{ c.restricted }}</b>{% if c.restricted %}<span class="chip amber">• Action required</span>{% endif %}</div>
+</div>
+<div class="split">
+  <div class="card">
+    <h2>Recent Account Activity (D1)</h2><p class="muted">Latest user account updates and access logs</p>
+    {% for a in activity %}<div class="kv" style="align-items:center">
+      <div class="row"><span class="avatar">{{ a.name|initials }}</span><div><b>{{ a.name }}</b><br><span class="muted">{{ a.action }}</span><br><small class="muted">{{ a.created_at|ago }} • {{ a.uid }}</small></div></div>
+      <span class="chip {{ 'red' if a.tag in ('Suspended','Failed') else 'blue' if a.tag == 'Reset' else 'green' }}">{{ a.tag }}</span></div>{% endfor %}
+    <p><a href="{{ url_for('users.manage') }}">Manage users →</a> &nbsp; <a href="{{ url_for('data.users_table') }}">View D1 →</a></p>
+  </div>
+  <div class="card">
+    <div class="row between"><h2>System Status</h2><span class="chip green">• Operational</span></div><p class="muted">Read-only parameters</p>
+    <div class="kv"><span>Execution Timeout<br><small class="muted">Max limit per test case</small></span><b>5s</b></div>
+    <div class="kv"><span>Memory Limit<br><small class="muted">Java only in this prototype</small></span><b>256 MB</b></div>
+    <div class="kv"><span>Allowed Languages</span><span>{% for l in LANGUAGES.values() %}<span class="chip purple">{{ l }}</span> {% endfor %}</span></div>
+    <div class="kv"><span>Docker Sandbox<br><small class="muted">Isolated container</small></span><b class="amber">Not yet active</b></div>
+    <p><a href="{{ url_for('users.settings') }}">System settings →</a></p>
+  </div>
+</div>
+{% endblock %}
