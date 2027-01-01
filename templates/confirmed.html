@@ -1,0 +1,17 @@
+{% extends "app.html" %}
+{% block content %}
+<div class="flash">Saved successfully.</div>
+<div class="card" style="max-width:640px;margin:60px auto;padding:32px;text-align:center">
+  <div class="avatar" style="width:56px;height:56px;background:transparent;border:1px solid var(--green);color:var(--green);font-size:24px">✓</div>
+  <h1>Submission Confirmed</h1><p><span class="chip mono">Submission ID &nbsp;{{ sub_code(s) }}</span></p>
+  <div style="text-align:left">
+    {% for k, v in [('Exam', s.exam), ('Student', s.uid)] %}<div class="kv"><span class="muted">{{ k }}</span><b>{{ v }}</b></div>{% endfor %}
+    <div class="kv"><span class="muted">Language</span>{{ lang_chip(s.language) }}</div>
+    <div class="kv"><span class="muted">Timestamp</span><b>{{ s.created_at|when }}</b></div>
+    <div class="kv"><span class="muted">Status</span><span class="chip {{ 'red' if s.state == 'Compilation Error' else 'amber' }}">{{ 'Compilation Error' if s.state == 'Compilation Error' else 'Waiting for release' }}</span></div>
+  </div><br>
+  <a class="btn" href="{{ url_for('submissions.dashboard') }}">Back to Dashboard</a>
+  <a class="btn line" href="{{ url_for('data.submissions_table') }}">View D3 Record</a>
+  {% if s.state == 'Compilation Error' %}<a class="btn line" href="{{ url_for('results.summary_page', submission_id=s.id) }}">View error</a>{% endif %}
+</div>
+{% endblock %}

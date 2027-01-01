@@ -1,0 +1,13 @@
+{% extends "app.html" %}
+{% block content %}
+<div class="crumbs">Results › {{ exam.title }} › Evaluation Status</div>
+<div class="card" style="background:var(--raised)"><div class="row"><h1>Results Not Yet Released</h1><span class="chip amber">Waiting for release</span></div>
+<p class="muted">Your code has been recorded and automated tests have completed. Detailed feedback, scores, and runtime logs are locked while the lecturer verifies grading.</p></div>
+<div class="grid"><div class="card"><span class="muted">Submitted on</span><br><b>{{ last.created_at|when }}</b></div>
+  <div class="card"><span class="muted">Attempt</span><br><b>#{{ '%02d' % attempts }} (Latest Recorded)</b></div>
+  <div class="card"><span class="muted">Language</span><br>{{ lang_chip(last.language) }}</div></div>
+<div class="card row between"><div><b>Expected release</b><br><span class="muted">When your lecturer publishes the results</span></div><span class="chip">Instructor verification in progress</span></div>
+<div class="card flush"><div class="head row between"><div><h2>{{ exam.course }}: {{ exam.title }}</h2><span class="muted">{{ latest|length }} problem(s) submitted • Test summaries are locked until results are published</span></div><span class="chip">Questions locked</span></div>
+<table>{% for q in questions %}<tr><td class="muted">{{ '%02d' % loop.index }}</td><td><b>{{ q.title }}</b><br><small class="muted">{{ 'Submission recorded • Test results pending release' if q.id in latest else 'Not submitted' }}</small></td><td style="text-align:right" class="muted">Locked</td></tr>{% endfor %}</table></div>
+<div class="card">ⓘ Feedback, public test outputs, and runtime logs unlock when your lecturer publishes the final grading report. Hidden test inputs remain private.</div>
+{% endblock %}

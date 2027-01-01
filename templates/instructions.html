@@ -1,0 +1,14 @@
+{% extends "app.html" %}
+{% block content %}
+<div class="card" style="max-width:918px;margin:40px auto;padding:32px">
+  <small class="soft">EXAM INSTRUCTIONS</small><h1>{{ exam.title }}</h1>
+  <div class="row between"><span class="muted">{{ exam.duration }} mins • {{ questions|length }} Questions • {{ questions|sum(attribute='marks') }} Marks</span><span>{% for l in exam.languages.split(',') %}{{ lang_chip(l) }} {% endfor %}</span></div>
+  <hr style="border-color:var(--line);margin:24px 0">
+  <h3>Exam rules</h3><ul><li>Your code is run and marked automatically.</li><li>Hidden tests are not shown during the exam.</li><li>Write your solutions in the editor or upload your files.</li><li>You can resubmit until time runs out. The latest submission counts.</li></ul>
+  <h3>Questions</h3>
+  {% for x in questions %}<div class="card row between" style="background:var(--raised);padding:12px 16px;margin:10px 0"><span><span class="chip mono">Q{{ loop.index }}</span> &nbsp;{{ x.title }}</span><span class="muted">{{ x.marks }} marks</span></div>{% endfor %}
+  <hr style="border-color:var(--line);margin:24px 0">
+  <form method="post" class="row between"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <a class="btn line" href="{{ url_for('submissions.dashboard') }}">Back to Dashboard</a><button class="btn">Begin Exam</button></form>
+</div>
+{% endblock %}

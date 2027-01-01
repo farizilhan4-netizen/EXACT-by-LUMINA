@@ -1,0 +1,6 @@
+{% extends "app.html" %}
+{% block content %}
+<h1>{{ sub_code(s) }}: {{ s.title }}</h1><p class="muted">{{ s.student }} ({{ s.uid }}) • {{ s.created_at|when }} • {{ LANGUAGES[s.language] }}</p>
+{% for name, text in files.items() %}<div class="terminal" style="margin-bottom:16px"><div class="head mono">{{ name }}</div><pre>{{ text }}</pre></div>{% endfor %}
+<a class="btn" href="{{ url_for('results.summary_page', submission_id=s.id) }}">View grading</a>
+{% endblock %}

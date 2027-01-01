@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{{ exam.code }} report</title>
+<style>body{font:13px sans-serif;margin:32px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left}@media print{button{display:none}}</style></head>
+<body><button onclick="print()">Print / Save as PDF</button><h1>{{ exam.code }} {{ exam.title }}</h1>
+{% if stats %}<p>Students: {{ stats.students }} · Passed: {{ stats.passed }} · Failed: {{ stats.failed }} · Average: {{ stats.average }}</p>{% endif %}
+{% if rows %}<table><tr>{% for k in rows[0] %}<th>{{ k }}</th>{% endfor %}</tr>{% for r in rows %}<tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</table>{% else %}<p>No submissions.</p>{% endif %}</body></html>

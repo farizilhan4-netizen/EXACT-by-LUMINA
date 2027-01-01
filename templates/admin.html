@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="shell">
+<aside>
+  <div class="brand"><img src="{{ url_for('static', filename='logo.png') }}" alt=""><span>EXACT<small>by LUMINA</small></span></div>
+  {% for ep, label in [('users.dashboard','Dashboard'),('users.manage','Manage users'),('users.permissions','Permissions'),('users.settings','System settings')] %}
+  <a class="item {{ 'on' if request.endpoint == ep or (ep == 'users.manage' and request.endpoint == 'users.edit') }}" href="{{ url_for(ep) }}">{{ label }}</a>
+  {% endfor %}
+  <div class="me"><span class="avatar">AD</span><span>{{ g.user.name }}<br><small class="muted">{{ g.user.uid }} • Admin</small></span></div>
+  <form method="post" action="{{ url_for('users.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="linkbtn muted" style="padding:14px 12px">⇥ Logout</button></form>
+</aside>
+<main class="page" style="width:100%">
+  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</div>
+{% endblock %}

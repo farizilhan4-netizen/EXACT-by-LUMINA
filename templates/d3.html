@@ -1,0 +1,7 @@
+{% extends "db_base.html" %}
+{% block content %}<h2>D3: Submission Database</h2><p class="muted">Database table storing student code submissions.</p>
+<div class="card flush"><div class="head"><label class="field" style="margin:0;max-width:400px">Search submissions<input id="filter" placeholder="Search by Sub ID, Exam ID, or Student ID"></label></div>
+<table><thead><tr><th>Sub ID</th><th>Exam ID</th><th>Student ID</th><th>Language</th><th>Timestamp</th><th>Code Snippet Status</th></tr></thead><tbody>
+{% for s in rows %}<tr class="mono"><td>{% if g.user.role != 'admin' %}<a href="{{ url_for('results.code', submission_id=s.id) }}">{{ sub_code(s) }}</a>{% else %}{{ sub_code(s) }}{% endif %}</td><td>{{ s.code }}</td><td>{{ s.uid }}</td><td>{{ lang_chip(s.language) }}</td><td>{{ s.created_at }}</td>
+<td><span class="chip {{ 'red' if s.state == 'Compilation Error' else 'amber' if s.state == 'Queued' else 'green' }}">{{ 'Compilation Error' if s.state == 'Compilation Error' else 'Queued' if s.state == 'Queued' else 'Valid / Compiled' }}</span></td></tr>{% endfor %}
+</tbody></table><div class="foot">Showing {{ rows|length }} submissions</div></div>{% endblock %}

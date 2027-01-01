@@ -1,0 +1,22 @@
+{% extends "app.html" %}
+{% block content %}
+<h1>Welcome back, {{ g.user.name.split()[:2]|join(' ') }}</h1><br>
+<div class="grid" style="--n:4">{% for label, n in stats %}<div class="card stat outline">{{ label }}<b>{{ n }}</b></div>{% endfor %}</div><br>
+<h2>Recent Submissions</h2><br>
+<div class="grid">
+{% for e in exams %}<div class="card" style="border-color:var(--accent)">
+  <h3>{{ e.code }}: {{ e.title }}</h3><span class="green">Active</span> <span class="muted">• {{ e.duration }} mins • {{ e.questions }} question{{ "" if e.questions == 1 else "s" }}</span>
+  <p>{% for l in e.languages.split(',') %}{{ lang_chip(l) }} {% endfor %}</p>
+  <div class="row between muted"><span>Open until released</span><span>{{ e.submitted }}/{{ students }} Submitted</span></div>
+  <p class="bar"><i style="width:{{ 100 * e.submitted / students if students else 0 }}%"></i></p>
+  <div class="grid" style="--n:2;margin:0"><a class="btn" href="{{ url_for('results.index', exam=e.id) }}">Monitor Exam</a><a class="btn grey" href="{{ url_for('exams.test_cases') }}">Manage Test Cases</a></div>
+</div>{% endfor %}
+<a class="card dashed" href="{{ url_for('exams.create') }}" style="color:#fff"><b><span style="font-size:34px;color:var(--accent)">+</span><br>Create Another Exam</b></a>
+</div><br>
+<h2>Quick Shortcuts &amp; Recent Activity</h2><br>
+<div class="grid">
+  <a class="card row between" style="color:#fff" href="{{ url_for('exams.exam_list', status='Draft') }}"><b>✎ Draft Exams</b><b>&gt;</b></a>
+  <a class="card row between" style="color:#fff" href="{{ url_for('exams.test_cases') }}"><b><span class="green">↺</span> Recent Test-Case Approval</b><b>&gt;</b></a>
+  <a class="card row between" style="color:#fff" href="{{ url_for('exams.test_cases') }}#ai"><b><span class="soft">✦</span> AI Suggestions Queue</b><b>&gt;</b></a>
+</div>
+{% endblock %}

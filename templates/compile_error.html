@@ -1,0 +1,13 @@
+{% extends "app.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="crumbs">Exams / Submission</div><h1>Submission feedback</h1><p class="muted">Review the build output to find what needs fixing.</p>
+<div class="card" style="border-color:var(--red);background:#3a2130"><h3 class="red">Compilation Error</h3></div>
+<div class="split">
+  <div class="card"><div class="row between"><h2>Compiler output</h2>{{ lang_chip(s.language) }}</div><br>
+    <div class="terminal"><div class="head mono"><span class="muted">compiler · stderr</span></div><pre>{{ error }}</pre></div></div>
+  <div class="card"><h2>Evaluation summary</h2><div class="row between"><div><span class="muted">Score</span><h1>0 / {{ s.marks }}</h1></div><span class="chip red">Build Failed</span></div>
+    <hr style="border-color:var(--line)"><b>Test cases not run</b><p class="muted">No test cases were executed because the build failed.</p></div>
+</div>
+{% if g.user.role == 'student' and not s.released and s.exam_status == 'Active' %}<a class="btn" href="{{ url_for('submissions.editor', question_id=s.question_id) }}">Return to Code Editor</a> <span class="muted">Fix the error, then resubmit your solution.</span>{% endif %}
+{% endblock %}
