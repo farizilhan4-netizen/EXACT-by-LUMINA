@@ -1,0 +1,8 @@
+{% extends "admin.html" if g.user.role == 'admin' else "app.html" %}
+{% block content %}
+<h1>Profile</h1>
+<div class="card" style="max-width:560px">
+  {% for k, v in [('Name', g.user.name), ('ID', g.user.uid), ('Email', g.user.email), ('Role', g.user.role|title)] %}<div class="kv"><span class="muted">{{ k }}</span><span>{{ v }}</span></div>{% endfor %}
+</div>
+<form method="post" action="{{ url_for('users.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn line">Logout</button></form>
+{% endblock %}

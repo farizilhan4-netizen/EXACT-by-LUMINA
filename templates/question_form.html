@@ -1,0 +1,12 @@
+{% extends "app.html" %}
+{% block content %}
+<h1>Edit question Q-{{ 1000 + question.id }}</h1><br>
+<form method="post" class="card" style="max-width:700px"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="field">Title <span class="star">*</span><input name="title" value="{{ question.title }}" required></label>
+  <label class="field">Description<textarea name="description" rows="5">{{ question.description }}</textarea></label>
+  <label class="field">Topic<input name="topic" value="{{ question.topic }}"></label>
+  <label class="field">Marks <span class="star">*</span><input type="number" name="marks" min="1" value="{{ question.marks }}" required></label>
+  <label class="field">Status<select name="status"><option>Active</option><option {{ 'selected' if question.status == 'Draft' }}>Draft</option></select></label>
+  <div class="row"><button class="btn">Save</button><a class="btn grey" href="{{ url_for('exams.question_bank') }}">Cancel</a></div>
+</form>
+{% endblock %}

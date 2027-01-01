@@ -1,0 +1,18 @@
+{% extends "app.html" %}
+{% block content %}
+<h1>Welcome back, {{ g.user.name.split()[0] }}</h1><p class="muted">Active &amp; upcoming programming examinations.</p><br>
+<div class="row between" id="active"><h2>Active Exams</h2><span class="chip">{{ exams|length }} Active</span></div><br>
+<div class="grid">
+{% for e in exams %}<div class="card"><div class="row between"><span class="mono soft">{{ e.code }}</span><span class="chip green">Active</span></div>
+  <h3 style="margin-top:14px">{{ e.title }}</h3><span class="muted">{{ e.duration }} mins • {{ e.questions }} question{{ "" if e.questions == 1 else "s" }}</span>
+  <p>{% for l in e.languages.split(',') %}{{ lang_chip(l) }} {% endfor %}</p>
+  <a class="btn wide" href="{{ url_for('submissions.instructions', exam_id=e.id) }}">Start exam</a></div>{% endfor %}
+<div class="card dashed"><div><h3>No other active exams</h3><span class="muted">New scheduled exams will appear here.</span></div></div>
+</div><br>
+<div class="row between"><h2>Recent Submissions</h2><span class="chip">{{ recent|length }} Submissions</span></div><br>
+{% for s in recent %}<div class="card row between" style="padding:16px 24px;margin-bottom:12px">
+  <div><div class="row"><h3>{{ s.title }}</h3>{{ lang_chip(s.language) }}<span class="chip {{ 'green' if s.released else 'amber' }}">{{ 'Released' if s.released else 'Waiting for release' }}</span></div>
+  <span class="muted">{% if s.released %}Score {{ s.score|int }} • {{ s.passed }} of {{ s.total }} passed{% else %}Submitted {{ s.created_at|when }} • {{ sub_code(s) }}{% endif %}</span></div>
+  <a class="btn grey" href="{{ url_for('results.summary_page', submission_id=s.id) }}">{{ 'View feedback' if s.released else 'View submission' }}</a>
+</div>{% else %}<p class="muted">No submissions yet.</p>{% endfor %}
+{% endblock %}

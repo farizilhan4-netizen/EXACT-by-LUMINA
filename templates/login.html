@@ -1,13 +1,29 @@
 {% extends "base.html" %}
-{% block content %}
-<div class="card" style="max-width:380px;margin:40px auto">
-  <h2>User Login</h2>
-  <form method="post">
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <label>Email<br><input name="email" type="email" required style="width:100%"></label>
-    <label>Password<br><input name="password" type="password" required style="width:100%"></label>
-    <button>Login</button>
-  </form>
-  <p>Accounts are managed by the System Administrator.</p>
+{% block body %}
+<div class="login-bg">
+  {% for x, y, t in [(13,26,'</>'),(79,31,'{ }'),(26,40,'+'),(8,49,'+'),(19,63,'>_'),(92,47,'+'),(72,50,'+'),(83,65,'</>')] %}<span class="deco" style="left:{{x}}%;top:{{y}}%" aria-hidden="true">{{ t }}</span>{% endfor %}
+  <svg class="circuit" style="left:0;top:16%"><path d="M0 42H170L212 2H296"/></svg>
+  <svg class="circuit" style="left:0;bottom:22%"><path d="M0 42H128L170 2H254"/></svg>
+  <svg class="circuit" style="right:0;top:19%"><path d="M10 2H95L137 42H300"/></svg>
+  <svg class="circuit" style="right:0;bottom:19%"><path d="M10 2H95L137 42H300"/></svg>
+  <div class="login {{ 'bad' if error }}">
+    <h2>User Login</h2>
+    <div class="body">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="">
+      <div class="name">EXACT by LUMINA</div>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <div class="tabs">{% for value, label in [('student','Student'),('lecturer','Lecturer'),('admin','System Admin')] %}
+          <label><input type="radio" name="role" value="{{ value }}" {{ 'checked' if role == value }}>{{ label }}</label>{% endfor %}</div>
+        <div class="iconfield"><span aria-hidden="true">✉</span><input type="email" name="email" value="{{ email }}" placeholder="student@um.edu.my" aria-label="Email" required></div>
+        <div class="iconfield"><span aria-hidden="true">🔒&#xFE0E;</span><input type="password" name="password" id="pw" placeholder="Password" aria-label="Password" required></div>
+        {% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+        <label class="check"><input type="checkbox" onchange="pw.type=this.checked?'text':'password'"> Show Password</label>
+        <button class="btn">Login</button><br>
+        <button type="button" class="linkbtn" style="color:#2e1581;font-size:11px;margin-top:10px" onclick="alert('Please contact the FCSIT System Administrator to reset your password.')">Forget password?</button>
+      </form>
+    </div>
+    <div class="foot">Accounts are managed by the FCSIT System Administrator</div>
+  </div>
 </div>
 {% endblock %}

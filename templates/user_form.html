@@ -1,0 +1,15 @@
+{% extends "admin.html" %}
+{% block content %}
+<h1>{{ 'Edit user' if u else 'Add user' }}</h1><br>
+<form method="post" class="card" style="max-width:620px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="field">Name <span class="star">*</span><input name="name" value="{{ u.name if u }}" required></label>
+  <label class="field">UM ID <span class="star">*</span><input name="uid" value="{{ u.uid if u }}" required></label>
+  <label class="field">Email <span class="star">*</span><input type="email" name="email" value="{{ u.email if u }}" required></label>
+  <label class="field">Role<select name="role">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if u and u.role == r }}>{{ r|title }}</option>{% endfor %}</select></label>
+  <label class="field">Account status<select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if u and u.status == s }}>{{ s.replace('_',' ')|title }}</option>{% endfor %}</select></label>
+  <label class="field">Reason (if restricted)<input name="reason" value="{{ u.reason if u }}"></label>
+  <label class="field">{{ 'New password (leave blank to keep)' if u else 'Password *' }}<input type="password" name="password" minlength="8" {{ '' if u else 'required' }} autocomplete="new-password"></label>
+  <div class="row"><button class="btn">Save</button><a class="btn grey" href="{{ url_for('users.manage') }}">Cancel</a></div>
+</form>
+{% endblock %}

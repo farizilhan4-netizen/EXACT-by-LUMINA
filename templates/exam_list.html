@@ -1,0 +1,9 @@
+{% extends "app.html" %}
+{% block content %}
+<div class="row between"><h1>Exams</h1><div class="row"><a class="btn grey" href="{{ url_for('data.exams_table') }}">View D2</a><a class="btn" href="{{ url_for('exams.create') }}">+ Create Examination</a></div></div><br>
+<div class="card flush"><table><tr><th>ID</th><th>Course</th><th>Title</th><th>Duration</th><th>Questions</th><th>Status</th></tr>
+{% for e in exams %}<tr><td class="mono">{{ e.code }}</td><td>{{ e.course }}</td><td>{{ e.title }}</td><td>{{ e.duration }} mins</td><td>{{ e.questions }}</td>
+<td><form method="post" action="{{ url_for('exams.set_status', exam_id=e.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<select name="status" onchange="this.form.submit()" aria-label="Status">{% for s in ['Active','Draft','Archived'] %}<option {{ 'selected' if e.status == s }}>{{ s }}</option>{% endfor %}</select></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">No exams.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "app.html" %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="crumbs">Results / Submission / <a href="{{ url_for('results.tests', submission_id=s.id) }}">Test cases</a> / <span class="soft">Execution log</span></div>
+<div class="row between"><h1>Detailed Execution Log &amp; Error Trace</h1><span class="chip {{ 'green' if r.verdict == 'Passed' else 'red' }}">{{ r.verdict }}</span></div>
+{% if secret %}<div class="card row between"><div><b>{{ r.label }}</b><br><span class="muted">Only the status is shown for hidden tests.</span></div><span class="chip {{ 'green' if r.verdict == 'Passed' else 'red' }}">{{ r.verdict }}</span></div>
+{% else %}<p class="muted">Review the output differences and stderr for {{ r.label }}.</p>
+<div class="grid" style="--n:2"><div class="card stat"><span class="muted">Execution time</span><b>{{ r.time_ms }} ms</b></div><div class="card stat"><span class="muted">Exit code</span><b class="{{ 'red' if r.exit_code }}">{{ r.exit_code if r.exit_code is not none else 'killed' }}</b></div></div>
+<div class="card"><h2>Output comparison</h2><div class="grid" style="--n:2;margin:12px 0 0">
+{% for title, idx, colour in [('Expected Output', 0, '#1d3a31'), ('Actual Output', 1, '#3d2030')] %}<div class="terminal"><div class="head">{{ title }}</div><pre>{% for line in lines %}<div style="{{ '' if line[2] else 'background:' ~ colour }}">{{ loop.index }}  {{ line[idx] if line[idx] is not none else '(no output)' }}</div>{% endfor %}</pre></div>{% endfor %}
+</div></div>
+<div class="card"><h2>Standard error (stderr)</h2><div class="terminal"><div class="head mono">stderr</div><pre class="{{ 'red' if r.error }}">{{ r.error or '(empty)' }}</pre></div></div>{% endif %}
+{% endblock %}

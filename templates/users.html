@@ -1,22 +1,21 @@
-{% extends "base.html" %}
+{% extends "admin.html" %}
 {% block content %}
-<h1>Manage users</h1>
-<form method="post" class="card">
-  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <input name="name" placeholder="Name" required>
-  <input name="email" type="email" placeholder="Email" required>
-  <input name="password" type="password" placeholder="Password (8+)" minlength="8" required>
-  <select name="role"><option>student</option><option>lecturer</option><option>admin</option></select>
-  <button>Add user</button>
-</form>
-<div class="card"><table>
-  <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
-  {% for u in users %}
-  <tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td>
-    <td>{{ 'Suspended' if not u.active else 'Locked' if u.failed_logins >= 5 else 'Active' }}</td>
-    <td>{% if u.id != g.user.id %}<form method="post" action="{{ url_for('users.toggle', user_id=u.id) }}">
-      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-      <button class="link">{{ 'Restore' if not u.active else 'Suspend' }}</button></form>{% endif %}</td></tr>
-  {% endfor %}
-</table></div>
+<div class="row between"><h1>Manage users</h1><a class="btn" href="{{ url_for('users.edit') }}">+ Add user</a></div><br>
+<div class="card flush">
+  <div class="head row between">
+    <form><input type="hidden" name="view" value="{{ view }}"><input name="q" value="{{ q }}" placeholder="⌕  Search by name, email, or UM ID..." size="36" aria-label="Search users"></form>
+    <div class="row">{% for key, label, n in [('all','All',c.all),('student','Students',c.student),('lecturer','Lecturers',c.lecturer),('admin','Admins',c.admin),('restricted','Suspended',c.restricted)] %}
+      <a class="chip" style="padding:5px 12px;{{ 'background:var(--accent);color:#fff' if view == key else 'color:var(--muted)' }}" href="{{ url_for('users.manage', view=key, q=q) }}">{{ label }} ({{ n }})</a>{% endfor %}</div>
+  </div>
+  <table><tr><th>User</th><th>Email</th><th>Status</th><th>Last Active</th><th>Actions</th></tr>
+  {% for u in users %}<tr>
+    <td><div class="row"><span class="avatar">{{ u.name|initials }}</span><span>{{ u.name }}<br><small class="muted">{{ u.uid }}</small></span></div></td>
+    <td>{{ u.email }}</td>
+    <td><span class="chip {{ 'blue' if u.role == 'lecturer' else 'purple' }}">{{ u.role|title }}</span>{% if u.status != 'active' %} <span class="chip red">{{ u.status.replace('_',' ')|title }}</span>{% elif u.failed_logins >= 5 %} <span class="chip red">Locked</span>{% endif %}</td>
+    <td>{{ u.last_active|ago }}</td>
+    <td><a class="btn line" style="color:#fff;padding:4px 12px" href="{{ url_for('users.edit', user_id=u.id) }}">Edit</a></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No users found.</td></tr>{% endfor %}</table>
+  <div class="foot"><span>Showing {{ first }}–{{ first + users|length - 1 if users else 0 }} of {{ total }} users</span>
+    <span class="pager">{% for p in range(1, pages + 1) %}<a class="{{ 'on' if p == page }}" href="{{ url_for('users.manage', view=view, q=q, page=p) }}">{{ p }}</a>{% endfor %}</span></div>
+</div>
 {% endblock %}

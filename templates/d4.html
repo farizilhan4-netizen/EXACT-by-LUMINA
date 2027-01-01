@@ -1,0 +1,7 @@
+{% extends "db_base.html" %}
+{% block content %}<div class="row between"><div><h2>D4: Result Database Table</h2><p class="muted">Read-only view of automated grading records, scores, execution times, and error logs.</p></div>
+<div class="row"><span class="chip">Table: results</span><span class="chip">Records: {{ rows|length }}</span><span class="chip">Engine: SQLite</span></div></div>
+<div class="card flush"><div class="head mono">SELECT * FROM results ORDER BY submission_id DESC;</div><div class="head"><input id="filter" size="42" placeholder="Filter by submission_id, student_id..." aria-label="Filter"></div>
+<table><thead><tr><th>submission_id</th><th>student_id</th><th>score</th><th>status</th><th>test_cases</th><th>exec_time</th><th>error_log_snippet</th></tr></thead><tbody>
+{% for r in rows %}<tr class="mono"><td>{{ sub_code(r.s) }}</td><td>{{ r.s.uid }}</td><td>{{ '%.1f' % r.percent }}</td><td><span class="chip {{ 'green' if r.status == 'PASSED' else 'amber' if r.status == 'PARTIAL' else 'red' }}">{{ r.status }}</span></td><td>{{ r.s.passed }}/{{ r.s.total }}</td><td>{{ r.time }}ms</td><td class="{{ 'red' if r.error else 'muted' }}">{{ r.error or 'NULL' }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

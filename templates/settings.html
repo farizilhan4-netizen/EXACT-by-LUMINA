@@ -1,0 +1,11 @@
+{% extends "admin.html" %}
+{% macro card(title, rows) %}<div class="card"><h3>{{ title }}</h3>{% for k, v in rows %}<div class="kv"><span class="muted">{{ k }}</span><span>{{ v }}</span></div>{% endfor %}</div>{% endmacro %}
+{% block content %}
+<div class="row"><h1>System settings</h1><span class="chip">Read-only</span></div><br>
+<div class="grid" style="--n:2">
+  {{ card('Execution Sandbox (Process 4)', [('Environment','Local process (Docker planned)'),('Execution Timeout','5 seconds per test case'),('Memory Limit','256 MB (Java only)'),('Max Output Size','64 KB')]) }}
+  <div class="card"><h3>Supported Languages</h3>{% for key, label in LANGUAGES.items() %}<div class="kv"><span class="chip {{ key }}">{{ label }}</span><span>{{ tools[key] or 'Not installed' }}</span><span class="chip {{ 'green' if tools[key] else 'red' }}">● {{ 'Enabled' if tools[key] else 'Missing' }}</span></div>{% endfor %}</div>
+  {{ card('Security & Session Policy', [('Authentication','Local Auth'),('Session Timeout','30 minutes of inactivity'),('Max Login Attempts','5 attempts before lockout'),('Audit Logging','Enabled (D1)')]) }}
+  {{ card('System Information', [('Platform','EXACT by LUMINA'),('Institution','FCSIT, Universiti Malaya'),('Version','v1.0.0'),('Database Status','Connected (D1–D4)')]) }}
+</div>
+{% endblock %}

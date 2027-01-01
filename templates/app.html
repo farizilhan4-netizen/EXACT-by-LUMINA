@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar">
+  <a href="/"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt="EXACT"></a>
+  {% set ep = request.endpoint %}
+  <nav>
+  {% if g.user.role == 'lecturer' %}
+    <a href="{{ url_for('exams.dashboard') }}" class="{{ 'on' if ep == 'exams.dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('exams.exam_list') }}" class="{{ 'on' if ep in ('exams.exam_list','exams.create') }}">Exams</a>
+    <a href="{{ url_for('exams.question_bank') }}" class="{{ 'on' if ep in ('exams.question_bank','exams.edit_question') }}">Question Bank</a>
+    <a href="{{ url_for('exams.test_cases') }}" class="{{ 'on' if ep == 'exams.test_cases' }}">Test-Case Builder</a>
+    <a href="{{ url_for('results.index') }}" class="{{ 'on' if ep.startswith('results') }}">Results</a>
+  {% else %}
+    <a href="{{ url_for('submissions.dashboard') }}" class="{{ 'on' if ep == 'submissions.dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('submissions.dashboard') }}#active" class="{{ 'on' if ep in ('submissions.instructions','submissions.confirmed') }}">Exams</a>
+    <a href="{{ url_for('results.index') }}" class="{{ 'on' if ep.startswith('results') }}">Results</a>
+    <a href="{{ url_for('users.profile') }}" class="{{ 'on' if ep == 'users.profile' }}">Profile</a>
+  {% endif %}
+  </nav>
+  <a class="who" href="{{ url_for('users.profile') }}" style="color:inherit">
+    <span><b>{{ g.user.name }}</b><br><small class="muted">{{ 'Staff ID ' if g.user.role == 'lecturer' }}{{ g.user.uid }} • {{ g.user.role|title }}</small></span>
+    <span class="avatar">{{ g.user.name|initials }}</span>
+  </a>
+</header>
+<main class="page {% block width %}{% endblock %}">
+  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

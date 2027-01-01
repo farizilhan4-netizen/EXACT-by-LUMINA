@@ -1,94 +1,163 @@
 """Process 3: Code Submission Management."""
-from flask import (Blueprint, abort, flash, g, redirect, render_template,
-                   request, url_for)
+import json
+import time
 
-from .db import get_db
-from .judge import mark
+from flask import (Blueprint, abort, flash, g, jsonify, redirect,
+                   render_template, request, url_for)
+
+from .db import now, one, query, run, scalar
+from .judge import MAIN_FILES, check_files, mark, run_cases
 from .users import login_required
 
 bp = Blueprint("submissions", __name__)
-
-LANGUAGES = {"python": "Python", "java": "Java", "cpp": "C++"}
-EXTENSIONS = {"py": "python", "java": "java", "cpp": "cpp"}
-MAX_CODE = 50_000
+GRACE = 15
 STARTERS = {
-    "python": "numbers = list(map(int, input().split()))\n# write your code here\n",
-    "java": ("import java.util.*;\n\npublic class Main {\n"
-             "    public static void main(String[] args) {\n"
-             "        Scanner in = new Scanner(System.in);\n"
-             "        // write your code here\n    }\n}\n"),
-    "cpp": ("#include <iostream>\nusing namespace std;\n\nint main() {\n"
-            "    // write your code here\n    return 0;\n}\n"),
+    "java": {
+        "com/exact/exam/Main.java":
+            "package com.exact.exam;\n\nimport java.util.Scanner;\n\n"
+            "public class Main {\n    public static void main(String[] args) {\n"
+            "        Scanner input = new Scanner(System.in);\n"
+            "        String line = input.nextLine();\n"
+            "        // TODO: write your solution here.\n    }\n}\n"},
+    "cpp": {"main.cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n"
+                        "    // TODO: write your solution here.\n    return 0;\n}\n"},
+    "python": {"main.py": "line = input()\n# TODO: write your solution here.\n"},
 }
 
 
+def sub_code(row):
+    return f"SUB-{row['created_at'][:4]}-{row['id']:04d}"
+
+
+bp.add_app_template_global(sub_code)
+
+
 def get_question(question_id):
-    row = get_db().execute("SELECT * FROM questions WHERE id=?",
-                           (question_id,)).fetchone()
-    return row or abort(404)
+    return one(
+        "SELECT q.*, e.title AS exam, e.code, e.duration, e.languages, e.released, "
+        "e.status AS exam_status FROM questions q JOIN exams e ON e.id=q.exam_id "
+        "WHERE q.id=?", (question_id,)) or abort(404)
 
 
-@bp.route("/questions/<int:question_id>", methods=["GET", "POST"])
+def open_exam(exam_id):
+    exam = one("SELECT * FROM exams WHERE id=?", (exam_id,)) or abort(404)
+    if exam["status"] != "Active" or exam["released"]:
+        abort(403)
+    return exam
+
+
+def seconds_left(exam_id, duration):
+    started = scalar("SELECT started_at FROM attempts WHERE user_id=? AND exam_id=?",
+                     (g.user["id"], exam_id))
+    if started is None:
+        return None
+    return int(started + duration * 60 - time.time())
+
+
+@bp.route("/student")
+@login_required("student")
+def dashboard():
+    exams = query(
+        "SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.exam_id=e.id "
+        "AND q.status='Active') AS questions FROM exams e "
+        "WHERE e.status='Active' AND e.released=0 ORDER BY e.id")
+    recent = query(
+        "SELECT s.*, q.title, e.released FROM submissions s "
+        "JOIN questions q ON q.id=s.question_id JOIN exams e ON e.id=q.exam_id "
+        "WHERE s.user_id=? ORDER BY s.id DESC LIMIT 5", (g.user["id"],))
+    return render_template("student_dashboard.html", exams=exams, recent=recent)
+
+
+@bp.route("/exams/<int:exam_id>", methods=["GET", "POST"])
+@login_required("student")
+def instructions(exam_id):
+    exam = open_exam(exam_id)
+    questions = query("SELECT * FROM questions WHERE exam_id=? AND status='Active' "
+                      "ORDER BY id", (exam_id,))
+    if request.method == "POST" and questions:
+        run("INSERT OR IGNORE INTO attempts VALUES (?,?,?)",
+            (g.user["id"], exam_id, time.time()))
+        return redirect(url_for("submissions.editor", question_id=questions[0]["id"]))
+    return render_template("instructions.html", exam=exam, questions=questions)
+
+
+@bp.route("/questions/<int:question_id>")
 @login_required("student")
 def editor(question_id):
-    question = get_question(question_id)
-    language = request.values.get("language", "python")
-    if language not in LANGUAGES:
+    q = get_question(question_id)
+    open_exam(q["exam_id"])
+    left = seconds_left(q["exam_id"], q["duration"])
+    if left is None:
+        return redirect(url_for("submissions.instructions", exam_id=q["exam_id"]))
+    allowed = q["languages"].split(",")
+    last = one("SELECT * FROM submissions WHERE user_id=? AND question_id=? "
+               "ORDER BY id DESC", (g.user["id"], question_id))
+    language = request.args.get("language") or (last["language"] if last else allowed[0])
+    if language not in allowed:
         abort(400)
-    code = STARTERS[language]
-
-    if request.method == "POST":
-        code = request.form.get("code", "").replace("\r\n", "\n")
-        upload = request.files.get("file")
-        if upload and upload.filename:
-            ext = upload.filename.rsplit(".", 1)[-1].lower()
-            if ext not in EXTENSIONS:
-                flash("Only .py, .java and .cpp files are accepted.")
-                return redirect(request.url)
-            language = EXTENSIONS[ext]
-            code = upload.read().decode("utf-8", errors="replace")
-        if not code.strip() or len(code) > MAX_CODE:
-            flash("Code is empty or too long.")
-        else:
-            db = get_db()
-            submission_id = db.execute(
-                "INSERT INTO submissions (user_id,question_id,language,code) "
-                "VALUES (?,?,?,?)",
-                (g.user["id"], question_id, language, code)).lastrowid
-            db.commit()
-            mark(submission_id)
-            return redirect(url_for("submissions.detail",
-                                    submission_id=submission_id))
-
-    samples = get_db().execute(
-        "SELECT * FROM test_cases WHERE question_id=? AND hidden=0",
-        (question_id,)).fetchall()
-    return render_template("editor.html", question=question, samples=samples,
-                           languages=LANGUAGES, language=language, code=code)
+    starters = {k: STARTERS[k] for k in allowed}
+    if last:
+        starters[last["language"]] = json.loads(last["files"])
+    ids = [r["id"] for r in query(
+        "SELECT id FROM questions WHERE exam_id=? AND status='Active' ORDER BY id",
+        (q["exam_id"],))]
+    samples = query("SELECT * FROM test_cases WHERE question_id=? AND hidden=0 "
+                    "AND draft=0", (question_id,))
+    return render_template("editor.html", q=q, allowed=allowed, language=language,
+                           starters=starters, ids=ids, samples=samples,
+                           left=max(0, left))
 
 
-@bp.route("/submissions/<int:submission_id>")
-@login_required("student", "lecturer")
-def detail(submission_id):
-    db = get_db()
-    submission = db.execute(
-        "SELECT s.*, q.title, q.marks, u.name AS student FROM submissions s "
-        "JOIN questions q ON q.id=s.question_id JOIN users u ON u.id=s.user_id "
-        "WHERE s.id=?", (submission_id,)).fetchone() or abort(404)
-    if g.user["role"] == "student" and submission["user_id"] != g.user["id"]:
-        abort(403)
-    results = db.execute(
-        "SELECT r.*, t.hidden, t.input, t.expected FROM results r "
-        "LEFT JOIN test_cases t ON t.id=r.test_case_id "
-        "WHERE r.submission_id=? ORDER BY r.id", (submission_id,)).fetchall()
-    return render_template("submission.html", s=submission, results=results,
-                           languages=LANGUAGES)
+def read_work(question_id):
+    """Validate a run or submit request from the editor."""
+    q = get_question(question_id)
+    open_exam(q["exam_id"])
+    left = seconds_left(q["exam_id"], q["duration"])
+    if left is None or left < -GRACE:
+        return q, None, None, "Time is up for this exam."
+    language = request.form.get("language")
+    try:
+        files = json.loads(request.form.get("files", ""))
+        files = {k: v.replace("\r\n", "\n") for k, v in files.items()}
+    except (ValueError, AttributeError):
+        files = None
+    if language not in q["languages"].split(",") or not check_files(files):
+        return q, None, None, "Your code is empty. Write or upload a solution first."
+    return q, language, files, None
 
 
-def list_submissions(user):
-    sql = ("SELECT s.*, q.title, u.name AS student FROM submissions s "
-           "JOIN questions q ON q.id=s.question_id JOIN users u ON u.id=s.user_id ")
-    args = ()
-    if user["role"] == "student":
-        sql, args = sql + "WHERE s.user_id=? ", (user["id"],)
-    return get_db().execute(sql + "ORDER BY s.id DESC", args).fetchall()
+@bp.route("/questions/<int:question_id>/run", methods=["POST"])
+@login_required("student")
+def run_samples(question_id):
+    _, language, files, problem = read_work(question_id)
+    if problem:
+        return jsonify(error=problem)
+    cases = query("SELECT * FROM test_cases WHERE question_id=? AND hidden=0 "
+                  "AND draft=0 ORDER BY id", (question_id,))
+    error, rows = run_cases(language, files, cases)
+    return jsonify(error=error, rows=[
+        {"input": r["case"]["input"], "expected": r["case"]["expected"],
+         "output": r["output"] or r["error"], "verdict": r["verdict"]} for r in rows])
+
+
+@bp.route("/questions/<int:question_id>/submit", methods=["POST"])
+@login_required("student")
+def submit(question_id):
+    _, language, files, problem = read_work(question_id)
+    if problem:
+        flash(problem)
+        return redirect(url_for("submissions.editor", question_id=question_id))
+    submission_id = run(
+        "INSERT INTO submissions (user_id,question_id,language,files,created_at) "
+        "VALUES (?,?,?,?,?)",
+        (g.user["id"], question_id, language, json.dumps(files), now()))
+    mark(submission_id)
+    return redirect(url_for("submissions.confirmed", submission_id=submission_id))
+
+
+@bp.route("/submissions/<int:submission_id>/confirmed")
+@login_required("student")
+def confirmed(submission_id):
+    from .results import load
+    s = load(submission_id)
+    return render_template("confirmed.html", s=s)
