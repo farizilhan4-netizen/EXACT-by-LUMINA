@@ -1,2 +1,5 @@
 {% extends "base.html" %}
-{% block content %}<h1>EXACT by LUMINA</h1><p>Web code editor for programming exams.</p>{% endblock %}
+{% block content %}
+<h1>Welcome, {{ g.user.name }}</h1>
+{% if g.user.role == 'admin' %}<p class="card"><a href="{{ url_for('users.manage') }}">Manage users</a></p>{% endif %}
+{% endblock %}

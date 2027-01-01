@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:40px auto">
+  <h2>User Login</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label>Email<br><input name="email" type="email" required style="width:100%"></label>
+    <label>Password<br><input name="password" type="password" required style="width:100%"></label>
+    <button>Login</button>
+  </form>
+  <p>Accounts are managed by the System Administrator.</p>
+</div>
+{% endblock %}

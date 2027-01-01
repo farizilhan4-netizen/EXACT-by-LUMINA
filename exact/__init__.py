@@ -3,7 +3,7 @@ import secrets
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 
-from . import db
+from . import db, users
 
 
 def create_app(config=None):
@@ -19,6 +19,8 @@ def create_app(config=None):
     app.config.update(config or {})
     app.teardown_appcontext(db.close_db)
 
+    app.register_blueprint(users.bp)
+
     @app.before_request
     def check_csrf():
         if request.method == "POST":
@@ -32,6 +34,7 @@ def create_app(config=None):
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     @app.route("/")
+    @users.login_required()
     def home():
         return render_template("home.html")
 
